@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title desc">
+  <title id="title">Graduation cap</title>
+  <desc id="desc">White graduation cap with an amber tassel on a blue background</desc>
+  <rect width="128" height="128" rx="18" fill="#258CC3"/>
+  <path d="M16 45 64 20l48 25-48 25z" fill="#fff"/>
+  <path d="M34 58v27c0 14 13 23 30 23s30-9 30-23V58L64 73z" fill="#EAF6FC"/>
+  <path d="M101 49v42" fill="none" stroke="#F5A524" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="101" cy="48" r="8" fill="#F5A524"/>
+</svg>

@@ -1,0 +1,58 @@
+/* =========================================================================
+   JNTU SGPA & CGPA Calculator — Design Tokens
+   An original palette built around sky blue, paired with warm amber for
+   contrast/energy and a soft coral for destructive/alert states. Not a
+   copy of any university or existing calculator app's branding.
+   ========================================================================= */
+:root {
+  /* Core sky-blue family */
+  --sky-50:  #F4FAFD;
+  --sky-100: #EAF6FC;
+  --sky-200: #CDEBF8;
+  --sky-300: #9FD6EE;
+  --sky-400: #5CB6DE;
+  --sky-500: #1E88C7;
+  --sky-600: #156AA0;
+  --sky-700: #0E5A85;
+  --sky-800: #0A3F5E;
+  --sky-900: #072B40;
+
+  /* Warm accent (complementary energy against the cool blue) */
+  --amber-400: #F8B84E;
+  --amber-500: #F5A524;
+  --amber-600: #D7860B;
+
+  /* Status */
+  --coral-500: #E4614F;
+  --coral-600: #C0392B;
+  --mint-500:  #2FAE7D;
+
+  /* Neutrals */
+  --ink-900: #14202B;
+  --ink-700: #33454F;
+  --ink-500: #6B7C87;
+  --ink-300: #A9B8C1;
+  --ink-100: #E4ECF0;
+  --white:   #FFFFFF;
+
+  /* Semantic aliases */
+  --bg-app: var(--sky-50);
+  --bg-card: var(--white);
+  --bg-band: var(--sky-500);
+  --text-primary: var(--ink-900);
+  --text-muted: var(--ink-500);
+  --border-soft: var(--ink-100);
+  --focus-ring: var(--sky-400);
+
+  /* Shape & motion */
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 22px;
+  --shadow-card: 0 1px 2px rgba(14, 90, 133, 0.06), 0 8px 24px rgba(14, 90, 133, 0.08);
+  --shadow-float: 0 12px 32px rgba(10, 63, 94, 0.18);
+  --ease-standard: cubic-bezier(0.2, 0.7, 0.3, 1);
+
+  /* Type */
+  --font-display: 'Fraunces', 'Georgia', serif;
+  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}

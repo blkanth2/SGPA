@@ -7,8 +7,60 @@ const { validateBody } = require('../utils/validators');
 const router = express.Router();
 router.use(requireAuth, requireAdmin);
 
+router.get('/activity', async (req, res, next) => {
+  try {
+    const [summary, events, users] = await Promise.all([
+      pool.query(
+        `SELECT
+           (SELECT COUNT(*)::int FROM users) AS total_users,
+           (SELECT COUNT(DISTINCT actor_user_id)::int
+            FROM admin_audit_events
+            WHERE actor_user_id IS NOT NULL
+              AND occurred_at >= now() - interval '30 days'
+              AND event_type IN ('registered', 'login', 'semester_saved', 'semester_deleted', 'gradecard_download', 'resource_download')
+           ) AS active_users_30d,
+           (SELECT COUNT(*)::int
+            FROM admin_audit_events
+            WHERE event_type = 'login' AND occurred_at >= date_trunc('day', now())
+           ) AS logins_today,
+           (SELECT COUNT(*)::int
+            FROM admin_audit_events
+            WHERE event_type IN ('gradecard_download', 'resource_download')
+           ) AS downloads,
+           (SELECT COUNT(*)::int
+            FROM admin_audit_events
+            WHERE event_type = 'semester_deleted'
+           ) AS semester_deletions`
+      ),
+      pool.query(
+        `SELECT id, actor_name, actor_email, actor_roll_number, event_type, summary, occurred_at
+         FROM admin_audit_events
+         ORDER BY occurred_at DESC
+         LIMIT 100`
+      ),
+      pool.query(
+        `SELECT u.id, u.full_name, u.email, u.roll_number, u.is_active, u.created_at,
+                (SELECT MAX(e.occurred_at)
+                 FROM admin_audit_events e
+                 WHERE e.actor_user_id = u.id AND e.event_type = 'login') AS last_login_at
+         FROM users u
+         ORDER BY u.created_at DESC
+         LIMIT 100`
+      ),
+    ]);
+
+    res.json({
+      summary: summary.rows[0],
+      events: events.rows,
+      users: users.rows,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
 const gradeRowSchema = z.object({
-  gradeLetter: z.string().min(1).max(5),
+  gradeLetter: z.string().trim().min(1).max(20),
   gradePoint: z.coerce.number().min(0).max(10),
   isPassing: z.boolean(),
 });

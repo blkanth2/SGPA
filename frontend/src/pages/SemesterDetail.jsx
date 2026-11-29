@@ -1,27 +1,46 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import client from '../api/client';
 import Banner from '../components/Banner';
+import { useRegulationDetail } from '../hooks/useRegulations';
 
 export default function SemesterDetail() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const [record, setRecord] = useState(null);
+  const [cgpa, setCgpa] = useState(null);
+  const [cgpaError, setCgpaError] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [downloading, setDownloading] = useState(false);
   const [editing, setEditing] = useState(false);
   const [draftSubjects, setDraftSubjects] = useState([]);
   const [saving, setSaving] = useState(false);
+  const { detail: regulation, loading: regulationLoading, error: regulationError } = useRegulationDetail(record?.regulationCode);
 
   useEffect(() => {
     client
       .get(`/semesters/${id}`)
-      .then(({ data }) => {
-        setRecord(data);
-        setDraftSubjects(data.subjects);
-      })
+      .then(({ data }) => setRecord(data))
       .catch((err) => setError(err.response?.data?.error || 'Could not load this semester.'))
       .finally(() => setLoading(false));
+  }, [id]);
+
+  useEffect(() => {
+    let active = true;
+    client
+      .get('/semesters')
+      .then(({ data }) => {
+        if (active) {
+          setCgpa(data.cgpa);
+          setCgpaError('');
+        }
+      })
+      .catch((err) => {
+        if (active) setCgpaError(err.response?.data?.error || 'Could not load overall CGPA.');
+      });
+
+    return () => { active = false; };
   }, [id]);
 
   async function handleDownload() {
@@ -44,22 +63,52 @@ export default function SemesterDetail() {
     }
   }
 
-  function updateSubject(index, field, value) {
-    setDraftSubjects((current) => current.map((subject, subjectIndex) => (
-      subjectIndex === index ? { ...subject, [field]: value } : subject
+  function startEditing() {
+    setDraftSubjects(record.subjects.map((subject) => ({
+      ...subject,
+      subjectCode: subject.subjectCode || '',
+      credits: subject.isPassing === false ? '0' : String(subject.credits),
+    })));
+    setError('');
+    setEditing(true);
+  }
+
+  function updateDraftSubject(index, field, value) {
+    setDraftSubjects((subjects) => subjects.map((subject, i) => (
+      i === index ? { ...subject, [field]: value } : subject
     )));
   }
 
-  async function handleSave() {
+  function updateDraftGrade(index, gradeLetter) {
+    const grade = regulation?.gradeScale?.find((item) => item.letter === gradeLetter);
+    setDraftSubjects((subjects) => subjects.map((subject, i) => {
+      if (i !== index) return subject;
+      const credits = grade && !grade.isPassing
+        ? '0'
+        : Number(subject.credits) <= 0 ? '' : subject.credits;
+      return { ...subject, gradeLetter, credits };
+    }));
+  }
+
+  async function handleSaveChanges() {
     setSaving(true);
     setError('');
     try {
-      const { data } = await client.patch(`/semesters/${id}`, { subjects: draftSubjects });
-      setRecord((current) => ({ ...current, ...data }));
-      setDraftSubjects(data.subjects);
+      const { data: updatedRecord } = await client.patch(`/semesters/${id}`, { subjects: draftSubjects });
+      setRecord(updatedRecord);
       setEditing(false);
+      try {
+        const { data: summary } = await client.get('/semesters');
+        setCgpa(summary.cgpa);
+        setCgpaError('');
+      } catch (summaryError) {
+        setCgpaError(summaryError.response?.data?.error || 'Semester saved, but overall CGPA could not be refreshed.');
+      }
     } catch (err) {
-      setError(err.response?.data?.error || 'Could not update this semester.');
+      const details = err.response?.data?.details;
+      setError(details?.length
+        ? details.map((detail) => `${detail.path}: ${detail.message}`).join(' ')
+        : err.response?.data?.error || 'Could not update this semester.');
     } finally {
       setSaving(false);
     }
@@ -82,17 +131,62 @@ export default function SemesterDetail() {
     );
   }
 
+  const failedCount = editing && regulation?.gradeScale
+    ? draftSubjects.filter((subject) => {
+      const grade = regulation.gradeScale.find((item) => (
+        item.letter.toUpperCase() === subject.gradeLetter.toUpperCase()
+      ));
+      return grade && !grade.isPassing;
+    }).length
+    : record.backlogCount ?? 0;
+  const cgpaValue = cgpa == null || !Number.isFinite(Number(cgpa)) ? null : Number(cgpa);
+
   return (
     <div className="container page">
-      <div className="page-header">
-        <p className="eyebrow">{record.regulationName}</p>
-        <h1>{record.semesterLabel || `Semester ${record.semesterNumber}`}</h1>
+      <div className="semester-detail-header">
+        <button
+          type="button"
+          className="semester-back-button btn btn-outline btn-icon"
+          onClick={() => navigate(-1)}
+          aria-label="Go back to previous page"
+          title="Go back"
+        >
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true">
+            <path d="M19 12H5m7 7-7-7 7-7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+        <div className="page-header">
+          <p className="eyebrow">{record.regulationName}</p>
+          <h1>{record.semesterLabel || `Semester ${record.semesterNumber}`}</h1>
+        </div>
       </div>
 
-      <Banner type="error">{error}</Banner>
+      <Banner type="error">{error || (editing ? regulationError : '') || cgpaError}</Banner>
+      <Banner type="info">{record.calculationWarning}</Banner>
 
       <div className="grid-2">
         <div className="card">
+          <div className="edit-actions">
+            {editing ? (
+              <>
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  onClick={() => { setEditing(false); setError(''); }}
+                  disabled={saving}
+                >
+                  Cancel
+                </button>
+                <button type="button" className="btn btn-primary btn-sm" onClick={handleSaveChanges} disabled={saving}>
+                  {saving ? 'Saving…' : 'Save changes'}
+                </button>
+              </>
+            ) : (
+              <button type="button" className="btn btn-outline btn-sm" onClick={startEditing}>
+                Edit subjects
+              </button>
+            )}
+          </div>
           <div className="table-wrap">
             <table className="data-table">
               <thead>
@@ -104,50 +198,101 @@ export default function SemesterDetail() {
                 </tr>
               </thead>
               <tbody>
-                {(editing ? draftSubjects : record.subjects).map((s, i) => (
+                {record.subjects.map((s, i) => (
                   <tr key={i}>
-                    {editing ? (
-                      <>
-                        <td><input className="table-edit-input" value={s.subjectCode || ''} onChange={(e) => updateSubject(i, 'subjectCode', e.target.value)} /></td>
-                        <td><input className="table-edit-input" value={s.subjectName} onChange={(e) => updateSubject(i, 'subjectName', e.target.value)} /></td>
-                        <td><input className="table-edit-input" type="number" min="0" max="20" step="0.5" value={s.credits} onChange={(e) => updateSubject(i, 'credits', e.target.value)} /></td>
-                        <td><input className="table-edit-input" value={s.gradeLetter} onChange={(e) => updateSubject(i, 'gradeLetter', e.target.value.toUpperCase())} /></td>
-                      </>
-                    ) : (
-                      <>
-                        <td>{s.subjectCode || '—'}</td>
-                        <td>{s.subjectName}</td>
-                        <td>{s.credits}</td>
-                        <td><span className="badge badge-sky">{s.gradeLetter}</span></td>
-                      </>
-                    )}
+                    <td>
+                      {editing ? (
+                        <input
+                          className="table-edit-input"
+                          aria-label={`Subject code ${i + 1}`}
+                          value={draftSubjects[i].subjectCode}
+                          maxLength={30}
+                          onChange={(event) => updateDraftSubject(i, 'subjectCode', event.target.value)}
+                          disabled={saving}
+                        />
+                      ) : s.subjectCode || '—'}
+                    </td>
+                    <td>
+                      {editing ? (
+                        <input
+                          className="table-edit-input"
+                          aria-label={`Subject name ${i + 1}`}
+                          value={draftSubjects[i].subjectName}
+                          maxLength={160}
+                          onChange={(event) => updateDraftSubject(i, 'subjectName', event.target.value)}
+                          disabled={saving}
+                        />
+                      ) : s.subjectName}
+                    </td>
+                    <td>
+                      {editing ? (
+                        <input
+                          className="table-edit-input"
+                          aria-label={`Credits ${i + 1}`}
+                          type="number"
+                          min="-5"
+                          max="20"
+                          step="0.01"
+                          value={draftSubjects[i].credits}
+                          onChange={(event) => updateDraftSubject(i, 'credits', event.target.value)}
+                          disabled={saving || regulation?.gradeScale?.find((grade) => (
+                            grade.letter.toUpperCase() === draftSubjects[i].gradeLetter.toUpperCase()
+                          ))?.isPassing === false}
+                        />
+                      ) : s.credits}
+                    </td>
+                    <td>
+                      {editing ? (
+                        <select
+                          className="table-edit-input"
+                          aria-label={`Grade ${i + 1}`}
+                          value={regulation?.gradeScale?.find((grade) => (
+                            grade.letter.toUpperCase() === draftSubjects[i].gradeLetter.toUpperCase()
+                          ))?.letter || draftSubjects[i].gradeLetter}
+                          onChange={(event) => updateDraftGrade(i, event.target.value)}
+                          disabled={saving || regulationLoading || !regulation}
+                        >
+                          {regulation?.gradeScale?.map((grade) => (
+                            <option key={grade.letter} value={grade.letter}>{grade.letter}</option>
+                          ))}
+                        </select>
+                      ) : <span className="badge badge-sky">{s.gradeLetter}</span>}
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <div className="edit-actions">
-            {editing ? (
-              <>
-                <button className="btn btn-primary btn-sm" onClick={handleSave} disabled={saving}>
-                  {saving ? 'Saving…' : 'Save changes'}
-                </button>
-                <button className="btn btn-outline btn-sm" onClick={() => { setDraftSubjects(record.subjects); setEditing(false); }} disabled={saving}>
-                  Cancel
-                </button>
-              </>
-            ) : (
-              <button className="btn btn-outline btn-sm" onClick={() => setEditing(true)}>Edit subjects</button>
-            )}
-          </div>
         </div>
 
         <div>
-          <div className="stat-tile sgpa-octagon" style={{ marginBottom: 16 }}>
-            <div className="stat-label sgpa-label-hexagon">SGPA</div>
-            <div className="stat-value">{record.sgpa.toFixed(3)}</div>
-            <p style={{ color: '#EAF6FC', margin: '10px 0 0' }}>
-              {record.totalCredits} total credits · {record.earnedCredits} earned
+          <div className="semester-detail-summary">
+            <div className="semester-detail-metrics" role="group" aria-label="Semester performance">
+              <div className="semester-detail-metric">
+                <div
+                  className="semester-detail-circle semester-detail-circle--cgpa"
+                  role="img"
+                  aria-label={`CGPA: ${cgpaValue === null ? 'unavailable' : cgpaValue.toFixed(3)}`}
+                >
+                  <span className="semester-detail-circle-label">CGPA</span>
+                  <strong className="semester-detail-circle-value">
+                    {cgpaValue === null ? '—' : cgpaValue.toFixed(3)}
+                  </strong>
+                </div>
+              </div>
+              <div className="semester-detail-metric">
+                <div
+                  className="semester-detail-circle semester-detail-circle--backlogs"
+                  role="img"
+                  aria-label={`Backlogs: ${failedCount}`}
+                >
+                  <span className="semester-detail-circle-label">Backlogs</span>
+                  <strong className="semester-detail-circle-value">{failedCount}</strong>
+                </div>
+              </div>
+            </div>
+            <p className="semester-detail-credits">
+              This semester: {record.totalCredits} total credits · {record.earnedCredits} earned
             </p>
           </div>
 

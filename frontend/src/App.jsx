@@ -11,8 +11,10 @@ import SgpaCalculator from './pages/SgpaCalculator';
 import Semesters from './pages/Semesters';
 import SemesterDetail from './pages/SemesterDetail';
 import Profile from './pages/Profile';
-import NotFound from './pages/NotFound';
+import Notes from './pages/Notes';
+import MemoryAddress from './pages/MemoryAddress';
 import ResetPassword from './pages/ResetPassword';
+import NotFound from './pages/NotFound';
 
 export default function App() {
   return (
@@ -23,7 +25,6 @@ export default function App() {
           <Route path="/" element={<Home />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
-          <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/calculator" element={<SgpaCalculator />} />
 
           <Route
@@ -31,6 +32,22 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <Dashboard />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/notes"
+            element={
+              <ProtectedRoute>
+                <Notes />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/question-papers"
+            element={
+              <ProtectedRoute>
+                <Notes resourceType="question_paper" />
               </ProtectedRoute>
             }
           />
@@ -58,6 +75,16 @@ export default function App() {
               </ProtectedRoute>
             }
           />
+          <Route
+            path="/memory-address"
+            element={
+              <ProtectedRoute adminOnly>
+                <MemoryAddress />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route path="/reset-password" element={<ResetPassword />} />
 
           <Route path="*" element={<NotFound />} />
         </Routes>

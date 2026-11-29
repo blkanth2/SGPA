@@ -2,7 +2,7 @@
 
 A free, multi-user web app for JNTU students to calculate SGPA, save every
 semester, track CGPA over time, and download an original-design PDF grade
-card — for **R16, R19, R20, R23, and any future regulation**, because
+card — for **R16, R19, R20, R23, R24, R25, and any future regulation**, because
 grading rules live in the database, not in code.
 
 This is one project folder with two parts:
@@ -38,14 +38,15 @@ You do **not** need Docker, Redis, or anything else. That's the whole stack.
 backend/
 ├── .env.example              Copy to .env and fill in your own values
 ├── package.json
-├── uploads/photos/           Profile photos are stored here (created for you)
+├── uploads/photos/           Profile photos (created for you)
+├── storage/notes/             Admin-uploaded study notes
 └── src/
     ├── server.js             Express app entry point
     ├── config/db.js          PostgreSQL connection pool
     ├── db/
     │   ├── schema.sql        Full table definitions
     │   ├── migrate.js        Applies schema.sql          → npm run migrate
-    │   └── seed.js           Seeds R16/R19/R20/R23 data   → npm run seed
+    │   └── seed.js           Seeds R16–R25 regulation data → npm run seed
     ├── middleware/           auth.js (JWT guard), upload.js (photo uploads)
     ├── controllers/          Request handlers per feature
     ├── routes/               Express route definitions per feature
@@ -68,7 +69,8 @@ frontend/
     ├── hooks/useRegulations.js Loads regulation data from the API
     ├── components/             Navbar, Footer, SubjectRow, ProtectedRoute, Banner
     ├── pages/                  Home, Login, Register, Dashboard, SgpaCalculator,
-    │                           Semesters, SemesterDetail, Profile, NotFound
+    │                           Semesters, SemesterDetail, Notes, PreviousQuestionPapers,
+    │                           Profile, NotFound
     └── styles/                 tokens.css (palette), global.css, components.css, layout.css
 ```
 
@@ -123,7 +125,7 @@ openssl rand -hex 64
 Run it twice and paste one result into `JWT_ACCESS_SECRET` and the other into
 `JWT_REFRESH_SECRET`.
 
-**C. Create the tables, then seed the regulations (R16/R19/R20/R23):**
+**C. Create the tables, then seed the regulations (R16/R19/R20/R23/R24/R25):**
 
 ```bash
 npm run migrate
@@ -170,6 +172,18 @@ or empty).
 4. Go to "My Semesters" or "Dashboard" to see your CGPA update.
 5. Open a saved semester and click "Download grade card (PDF)".
 6. Go to "Profile" to upload a photo and change your CGPA calculation method.
+
+### Admin activity monitor
+
+The `MEMORY ADDRESS` link appears in the footer only for admin accounts. The activity API also checks the admin role on every request. To enable it for an existing account, apply the schema update and grant the role from the backend folder:
+
+```bash
+cd backend
+npm run migrate
+npm run admin:grant -- admin@example.com
+```
+
+Replace the example address with the registered admin's email. The account must already exist; after granting access, sign out and back in to show the admin link. Registrations and accounts predating the audit migration remain visible in the account list, while event history is recorded from the migration onward.
 
 ---
 
@@ -236,6 +250,9 @@ That's it — free-tier database, free-tier API host, free-tier static frontend.
 - Uploaded photos are re-encoded server-side (via `sharp`), which strips
   EXIF metadata and normalizes the file — raw uploaded bytes are never
   written to disk as-is.
+- Study-note and previous-question-paper uploads are restricted to admins by
+  the API. Students can browse by regulation/subject, preview PDFs, and
+  download resources; question papers are PDFs up to 20 MB.
 - All request bodies are validated with **zod** schemas before touching
   the database.
 
@@ -288,6 +305,6 @@ The calculation engine (`backend/src/services/calculationEngine.js`) contains
 **zero** grade tables or regulation names. Every grade letter, grade point,
 passing/failing flag, semester count, and CGPA formula is a row in the
 `regulations` / `regulation_grade_scale` / `regulation_semesters` tables
-(`backend/src/db/schema.sql`). R16, R19, R20, and R23 are just the initial
+(`backend/src/db/schema.sql`). R16, R19, R20, R23, R24, and R25 are just the initial
 rows inserted by `backend/src/db/seed.js` — the app has no idea those codes
 are "special"; it treats every regulation identically as data.

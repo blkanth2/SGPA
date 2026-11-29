@@ -13,10 +13,8 @@
 }
 .brand { display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-weight: 700; font-size: 1.15rem; color: var(--sky-800); }
 .brand-mark {
-  width: 34px; height: 34px; border-radius: 10px;
-  display: block;
-  object-fit: cover;
-  box-shadow: 0 4px 12px rgba(30,136,199,0.35);
+  width: 40px; height: 42px; border-radius: 6px;
+  object-fit: contain; flex: 0 0 auto;
 }
 .nav-links { display: flex; align-items: center; gap: 6px; }
 .nav-link {
@@ -32,10 +30,15 @@
   .nav-links {
     position: fixed; top: 64px; left: 0; right: 0; bottom: 0;
     background: var(--bg-app); flex-direction: column; align-items: stretch;
-    padding: 16px; gap: 8px; transform: translateX(100%);
-    transition: transform 0.25s var(--ease-standard);
+    padding: 16px; gap: 8px; clip-path: inset(0 0 0 100%);
+    visibility: hidden;
+    transition: clip-path 0.25s var(--ease-standard), visibility 0s linear 0.25s;
   }
-  .nav-links.open { transform: translateX(0); }
+  .nav-links.open {
+    clip-path: inset(0);
+    visibility: visible;
+    transition: clip-path 0.25s var(--ease-standard);
+  }
   .nav-link { padding: 14px 16px; font-size: 1rem; }
   .nav-toggle { display: inline-flex; }
 }
@@ -43,6 +46,16 @@
 /* -------- Main content -------- */
 .page { flex: 1; padding: 32px 0 64px; }
 .page-header { margin-bottom: 24px; }
+.semester-detail-header { position: relative; }
+.semester-back-button {
+  position: absolute;
+  top: -34px;
+  left: -18px;
+  width: 40px;
+  height: 40px;
+  padding: 8px;
+}
+.semester-back-button svg { display: block; }
 .page-header .eyebrow {
   text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.75rem;
   font-weight: 700; color: var(--amber-600); margin-bottom: 6px;
@@ -50,8 +63,19 @@
 
 .grid-2 { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 24px; }
 .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.dashboard-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(230px, 1fr);
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 28px;
+}
 @media (max-width: 900px) {
   .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  .dashboard-overview { grid-template-columns: 1fr; }
+}
+@media (max-width: 780px) {
+  .semester-back-button { left: 0; top: -40px; }
 }
 
 /* -------- Auth pages -------- */
@@ -76,6 +100,56 @@
 
 /* -------- Footer -------- */
 .site-footer {
-  padding: 28px 0; text-align: center; color: var(--text-muted); font-size: 0.85rem;
+  padding: 18px 0; color: var(--text-muted); font-size: 0.85rem;
   border-top: 1px solid var(--border-soft);
+}
+.site-footer-inner {
+  display: flex;
+  min-height: 64px;
+  align-items: center;
+  justify-content: center;
+}
+.site-footer-inner.has-admin {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 20px;
+}
+.site-footer-admin {
+  display: inline-flex;
+  grid-column: 1;
+  align-items: center;
+  justify-self: start;
+  gap: 12px;
+  padding: 12px 18px;
+  border: 1.5px solid var(--sky-300);
+  border-radius: 14px;
+  background: linear-gradient(135deg, #fff, var(--sky-100));
+  box-shadow: 0 5px 16px rgba(14, 90, 133, 0.12);
+  color: var(--sky-800);
+  font-size: 0.98rem;
+  font-weight: 700;
+  text-decoration: none;
+  letter-spacing: 0.07em;
+  transition: transform 0.15s var(--ease-standard), box-shadow 0.15s var(--ease-standard);
+}
+.site-footer-admin:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(14, 90, 133, 0.18);
+  text-decoration: none;
+}
+.site-footer-admin:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; }
+.site-footer-admin svg {
+  width: 26px;
+  height: 26px;
+  flex: 0 0 auto;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+.site-footer-copy { text-align: center; }
+@media (max-width: 780px) {
+  .site-footer-inner.has-admin { grid-template-columns: 1fr; gap: 14px; }
+  .site-footer-admin { justify-self: center; }
+  .site-footer-copy { grid-row: 2; }
 }

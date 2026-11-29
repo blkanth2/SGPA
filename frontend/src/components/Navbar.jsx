@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import graduationCap from '../assets/graduation-cap.svg';
 
 export default function Navbar() {
   const { user, logout } = useAuth();
@@ -15,6 +14,8 @@ export default function Navbar() {
 
   const links = user
     ? [
+        { to: '/question-papers', label: 'P.Q' },
+        { to: '/notes', label: 'Notes' },
         { to: '/dashboard', label: 'Dashboard' },
         { to: '/calculator', label: 'SGPA Calculator' },
         { to: '/semesters', label: 'My Semesters' },
@@ -30,7 +31,7 @@ export default function Navbar() {
     <header className="top-nav">
       <div className="top-nav-inner">
         <NavLink to="/" className="brand" onClick={() => setOpen(false)}>
-          <img className="brand-mark" src={graduationCap} alt="Graduation cap" />
+          <img className="brand-mark" src="/university-logo.png" alt="JNTU university logo" />
           JNTU Calculator
         </NavLink>
 

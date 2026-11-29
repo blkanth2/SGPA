@@ -21,6 +21,7 @@ export default function Profile() {
     client.get('/profile').then(({ data }) => {
       setProfile(data);
       setForm({
+        rollNumber: data.rollNumber || '',
         fullName: data.fullName || '',
         collegeName: data.collegeName || '',
         branch: data.branch || '',
@@ -39,7 +40,9 @@ export default function Profile() {
       const payload = { ...form };
       if (!payload.admissionYear) delete payload.admissionYear;
       await client.patch('/profile', payload);
-      await refreshProfile();
+      const updatedProfile = await refreshProfile();
+      setProfile((current) => ({ ...current, ...updatedProfile }));
+      setForm((current) => ({ ...current, rollNumber: updatedProfile.rollNumber }));
       setSuccess('Profile updated.');
     } catch (err) {
       setError(err.response?.data?.error || 'Could not update profile.');
@@ -136,6 +139,20 @@ export default function Profile() {
             <div className="field">
               <label htmlFor="fullName">Full name</label>
               <input id="fullName" value={form.fullName} onChange={(e) => setForm((f) => ({ ...f, fullName: e.target.value }))} />
+            </div>
+            <div className="field">
+              <label htmlFor="rollNumber">Roll number</label>
+              <input
+                id="rollNumber"
+                value={form.rollNumber}
+                onChange={(e) => setForm((f) => ({ ...f, rollNumber: e.target.value }))}
+                placeholder="e.g. 21A91A0501"
+                autoCapitalize="characters"
+                spellCheck={false}
+                maxLength={20}
+                required
+              />
+              <div className="hint">Use 6–20 letters or numbers.</div>
             </div>
             <div className="field-row">
               <div className="field">

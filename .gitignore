@@ -1,13 +1,30 @@
+# ---- Dependencies ----
 node_modules/
+
+# ---- Environment secrets ----
 .env
-.DS_Store
-*.log
+.env.local
+.env.production
+
+# ---- Build outputs ----
 dist/
 build/
+frontend/dist/
 
-# Backend
+# ---- Logs ----
+*.log
+npm-debug.log*
+
+# ---- OS files ----
+.DS_Store
+Thumbs.db
+
+# ---- Backend runtime data ----
+# Keep the folder structure but ignore the actual uploaded files.
 backend/uploads/photos/*
 !backend/uploads/photos/.gitkeep
+backend/storage/notes/*
+!backend/storage/notes/.gitkeep
 
-# Frontend
-frontend/dist/
+# ---- Vercel ----
+.vercel

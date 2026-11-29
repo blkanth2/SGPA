@@ -37,7 +37,7 @@ async function getProfile(req, res, next) {
 
 async function updateProfile(req, res, next) {
   try {
-    const { fullName, collegeName, branch, admissionYear, cgpaMethod } = req.validated;
+    const { rollNumber, fullName, collegeName, branch, admissionYear, cgpaMethod } = req.validated;
 
     const fields = [];
     const values = [];
@@ -46,6 +46,7 @@ async function updateProfile(req, res, next) {
       fields.push(`${col} = $${idx++}`);
       values.push(val);
     };
+    if (rollNumber !== undefined) set('roll_number', rollNumber.toUpperCase());
     if (fullName !== undefined) set('full_name', fullName);
     if (collegeName !== undefined) set('college_name', collegeName || null);
     if (branch !== undefined) set('branch', branch || null);
@@ -60,6 +61,9 @@ async function updateProfile(req, res, next) {
     await pool.query(`UPDATE users SET ${fields.join(', ')} WHERE id = $${idx}`, values);
     res.json({ ok: true });
   } catch (err) {
+    if (err.code === '23505' && err.constraint === 'users_roll_number_key') {
+      return res.status(409).json({ error: 'That roll number is already in use.' });
+    }
     next(err);
   }
 }

@@ -1,6 +1,19 @@
 export default function SubjectRow({ subject, index, gradeScale, onChange, onRemove, removable }) {
+  const selectedGrade = gradeScale.find((grade) => (
+    grade.letter.toUpperCase() === subject.gradeLetter.toUpperCase()
+  ));
+  const isFailed = selectedGrade && !selectedGrade.isPassing;
+
   function update(field, value) {
     onChange(index, { ...subject, [field]: value });
+  }
+
+  function updateGrade(gradeLetter) {
+    const grade = gradeScale.find((item) => item.letter === gradeLetter);
+    const credits = grade && !grade.isPassing
+      ? '0'
+      : Number(subject.credits) === 0 ? '' : subject.credits;
+    onChange(index, { ...subject, gradeLetter, credits });
   }
 
   return (
@@ -24,17 +37,18 @@ export default function SubjectRow({ subject, index, gradeScale, onChange, onRem
       <input
         type="number"
         placeholder="Credits"
-        min="0"
+        min="-5"
         max="20"
-        step="0.5"
-        value={subject.credits}
+        step="0.01"
+        value={isFailed ? '0' : subject.credits}
         onChange={(e) => update('credits', e.target.value)}
+        disabled={isFailed}
         aria-label={`Subject ${index + 1} credits`}
         className="subject-credits"
       />
       <select
         value={subject.gradeLetter}
-        onChange={(e) => update('gradeLetter', e.target.value)}
+        onChange={(e) => updateGrade(e.target.value)}
         aria-label={`Subject ${index + 1} grade`}
         className="subject-grade"
       >

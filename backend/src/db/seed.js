@@ -9,31 +9,17 @@
  */
 const { pool } = require('../config/db');
 
-// JNTU grade patterns used by different batches/regulations.
-// 1) Modern/credit-based scale: O, A+, A, B+, B, C, D, F, AB
-// 2) Legacy/older scale from the sample grade card: S, A, B, C, D, E, F, AB
-// These are stored as data and can be changed per regulation without touching the calculation logic.
-const MODERN_SCALE = [
+// Standard JNTU-style 10-point grading scale used across the supported regulations.
+// (Colleges/regulations that differ can override per-regulation below.)
+const STANDARD_SCALE = [
   { grade_letter: 'O',  grade_point: 10, is_passing: true },
   { grade_letter: 'A+', grade_point: 9,  is_passing: true },
   { grade_letter: 'A',  grade_point: 8,  is_passing: true },
   { grade_letter: 'B+', grade_point: 7,  is_passing: true },
   { grade_letter: 'B',  grade_point: 6,  is_passing: true },
   { grade_letter: 'C',  grade_point: 5,  is_passing: true },
-  { grade_letter: 'D',  grade_point: 4,  is_passing: true },
   { grade_letter: 'F',  grade_point: 0,  is_passing: false },
-  { grade_letter: 'AB', grade_point: 0,  is_passing: false },
-];
-
-const LEGACY_SCALE = [
-  { grade_letter: 'S',  grade_point: 10, is_passing: true },
-  { grade_letter: 'A',  grade_point: 9,  is_passing: true },
-  { grade_letter: 'B',  grade_point: 8,  is_passing: true },
-  { grade_letter: 'C',  grade_point: 7,  is_passing: true },
-  { grade_letter: 'D',  grade_point: 6,  is_passing: true },
-  { grade_letter: 'E',  grade_point: 5,  is_passing: true },
-  { grade_letter: 'F',  grade_point: 0,  is_passing: false },
-  { grade_letter: 'AB', grade_point: 0,  is_passing: false },
+  { grade_letter: 'Ab', grade_point: 0,  is_passing: false },
 ];
 
 const REGULATIONS = [
@@ -44,7 +30,7 @@ const REGULATIONS = [
     cgpa_formula: 'credit_weighted',
     percentage_formula: 'cgpa_minus_0_75_times_10',
     notes: 'Legacy regulation. Grade scale editable by admins if a college variant differs.',
-    scale: MODERN_SCALE,
+    scale: STANDARD_SCALE,
   },
   {
     code: 'R19',
@@ -53,7 +39,7 @@ const REGULATIONS = [
     cgpa_formula: 'credit_weighted',
     percentage_formula: 'cgpa_minus_0_75_times_10',
     notes: null,
-    scale: MODERN_SCALE,
+    scale: STANDARD_SCALE,
   },
   {
     code: 'R20',
@@ -62,7 +48,7 @@ const REGULATIONS = [
     cgpa_formula: 'credit_weighted',
     percentage_formula: 'cgpa_minus_0_75_times_10',
     notes: null,
-    scale: LEGACY_SCALE,
+    scale: STANDARD_SCALE,
   },
   {
     code: 'R23',
@@ -71,7 +57,25 @@ const REGULATIONS = [
     cgpa_formula: 'credit_weighted',
     percentage_formula: 'cgpa_minus_0_75_times_10',
     notes: null,
-    scale: LEGACY_SCALE,
+    scale: STANDARD_SCALE,
+  },
+  {
+    code: 'R24',
+    display_name: 'JNTU Regulation R24',
+    total_semesters: 8,
+    cgpa_formula: 'credit_weighted',
+    percentage_formula: 'cgpa_minus_0_75_times_10',
+    notes: null,
+    scale: STANDARD_SCALE,
+  },
+  {
+    code: 'R25',
+    display_name: 'JNTU Regulation R25',
+    total_semesters: 8,
+    cgpa_formula: 'credit_weighted',
+    percentage_formula: 'cgpa_minus_0_75_times_10',
+    notes: null,
+    scale: STANDARD_SCALE,
   },
   // --- Add future regulations here, e.g.: ---
   // {

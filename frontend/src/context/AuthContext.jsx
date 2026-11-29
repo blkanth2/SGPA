@@ -41,15 +41,6 @@ export function AuthProvider({ children }) {
     [handleAuthResponse]
   );
 
-  const loginWithOtp = useCallback(
-    async (phoneNumber, code) => {
-      const { data } = await client.post('/auth/otp/verify', { phoneNumber, code });
-      handleAuthResponse(data);
-      return data.user;
-    },
-    [handleAuthResponse]
-  );
-
   const register = useCallback(
     async (payload) => {
       const { data } = await client.post('/auth/register', payload);
@@ -74,7 +65,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, setUser, loading, login, loginWithOtp, register, logout, refreshProfile }}>
+    <AuthContext.Provider value={{ user, setUser, loading, login, register, logout, refreshProfile }}>
       {children}
     </AuthContext.Provider>
   );

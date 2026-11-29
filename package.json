@@ -1,0 +1,22 @@
+{
+  "name": "jntu-calculator",
+  "version": "1.0.0",
+  "private": true,
+  "description": "JNTU SGPA & CGPA Calculator — monorepo",
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
+  "scripts": {
+    "dev:backend": "npm run dev --workspace=backend",
+    "dev:frontend": "npm run dev --workspace=frontend",
+    "build": "npm run build --workspace=frontend",
+    "migrate": "npm run migrate --workspace=backend",
+    "seed": "npm run seed --workspace=backend",
+    "setup": "npm run migrate --workspace=backend && npm run seed --workspace=backend",
+    "install:all": "npm install --workspace=backend && npm install --workspace=frontend"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

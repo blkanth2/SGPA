@@ -10,6 +10,39 @@ function blankSubject() {
   return { subjectName: '', subjectCode: '', credits: '', gradeLetter: '' };
 }
 
+function getCalculationSubjects(subjects) {
+  const completedSubjects = [];
+
+  subjects.forEach((subject, index) => {
+    const subjectName = subject.subjectName.trim();
+    const subjectCode = subject.subjectCode.trim();
+    const creditsValue = String(subject.credits).trim();
+    const gradeLetter = subject.gradeLetter.trim();
+    const hasInput = subjectName || subjectCode || creditsValue || gradeLetter;
+
+    if (!hasInput) return;
+    if (!subjectName) throw new Error(`Subject ${index + 1}: enter a subject name.`);
+    if (!creditsValue) throw new Error(`Subject ${index + 1}: enter the credits.`);
+
+    const credits = Number(creditsValue);
+    if (!Number.isFinite(credits) || credits < -5 || credits > 20) {
+      throw new Error(`Subject ${index + 1}: credits must be between -5 and 20.`);
+    }
+    if (!gradeLetter) throw new Error(`Subject ${index + 1}: select a grade.`);
+
+    completedSubjects.push({ subjectName, subjectCode, credits, gradeLetter });
+  });
+
+  if (!completedSubjects.length) {
+    throw new Error('Add at least one subject with a name, credits, and grade before calculating.');
+  }
+  if (completedSubjects.length > 20) {
+    throw new Error('You can calculate up to 20 subjects at a time.');
+  }
+
+  return completedSubjects;
+}
+
 export default function SgpaCalculator() {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -47,12 +80,37 @@ export default function SgpaCalculator() {
     setError('');
     setResult(null);
     setSaveMessage('');
+    let calculationSubjects;
+    try {
+      calculationSubjects = getCalculationSubjects(subjects);
+    } catch (validationError) {
+      setError(validationError.message);
+      return;
+    }
+
     setCalculating(true);
     try {
-      const { data } = await client.post('/calculate/sgpa', { regulationCode, subjects });
+      const { data } = await client.post('/calculate/sgpa', {
+        regulationCode,
+        subjects: calculationSubjects,
+      });
       setResult(data);
     } catch (err) {
-      setError(err.response?.data?.error || 'Could not calculate SGPA. Please check your entries.');
+      const details = err.response?.data?.details;
+      if (Array.isArray(details) && details.length) {
+        setError(details.map(({ path, message }) => {
+          const subjectField = path.match(/^subjects\.(\d+)\.(subjectName|credits|gradeLetter)$/);
+          if (!subjectField) return message;
+          const fieldLabel = {
+            subjectName: 'name',
+            credits: 'credits',
+            gradeLetter: 'grade',
+          }[subjectField[2]];
+          return `Subject ${Number(subjectField[1]) + 1} ${fieldLabel}: ${message}`;
+        }).join(' '));
+      } else {
+        setError(err.response?.data?.error || 'Could not calculate SGPA. Please check your entries.');
+      }
     } finally {
       setCalculating(false);
     }
@@ -71,7 +129,12 @@ export default function SgpaCalculator() {
         regulationCode,
         semesterNumber: Number(semesterNumber),
         academicYear,
-        subjects,
+        subjects: result.subjects.map(({ subjectName, subjectCode, credits, gradeLetter }) => ({
+          subjectName,
+          subjectCode: subjectCode || '',
+          credits,
+          gradeLetter,
+        })),
       });
       setSaveMessage('Saved! View it anytime under "My Semesters".');
     } catch (err) {
@@ -157,7 +220,7 @@ export default function SgpaCalculator() {
               <div className="stat-label">Your SGPA</div>
               <div className="stat-value">{result.sgpa.toFixed(3)}</div>
               <p style={{ color: '#EAF6FC', marginTop: 10, marginBottom: 0 }}>
-                {result.totalCredits} total credits · {result.earnedCredits} earned
+                {result.totalCredits} total credits · {result.earnedCredits} earned · {result.failedCount} failed
               </p>
             </div>
           ) : (

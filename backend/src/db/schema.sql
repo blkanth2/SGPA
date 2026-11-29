@@ -1,6 +1,6 @@
 -- =====================================================================
 -- JNTU SGPA & CGPA Calculator — Database Schema (PostgreSQL)
--- Designed so grading regulations (R16, R19, R20, R23, future regs...)
+-- Designed so grading regulations (R16, R19, R20, R23, R24, R25, future regs...)
 -- are DATA, not code. Adding a new regulation = inserting rows, never
 -- touching the calculation engine.
 -- =====================================================================
@@ -8,7 +8,7 @@
 CREATE EXTENSION IF NOT EXISTS pgcrypto; -- for gen_random_uuid()
 
 -- ---------------------------------------------------------------------
--- REGULATIONS  (R16 / R19 / R20 / R23 / future — fully data driven)
+-- REGULATIONS  (R16 / R19 / R20 / R23 / R24 / R25 / future — fully data driven)
 -- Created first: users references regulations.
 -- ---------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS regulations (
@@ -29,7 +29,7 @@ CREATE TABLE IF NOT EXISTS regulations (
 CREATE TABLE IF NOT EXISTS regulation_grade_scale (
     id                UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     regulation_id     UUID NOT NULL REFERENCES regulations(id) ON DELETE CASCADE,
-    grade_letter      VARCHAR(5) NOT NULL,   -- S, A, B, C, D, E, F, Ab, Mp ...
+    grade_letter      VARCHAR(20) NOT NULL,
     grade_point       NUMERIC(4,2) NOT NULL,
     display_order     SMALLINT NOT NULL DEFAULT 0,
     is_passing        BOOLEAN NOT NULL DEFAULT TRUE,
@@ -53,7 +53,6 @@ CREATE TABLE IF NOT EXISTS users (
     roll_number       VARCHAR(20) NOT NULL UNIQUE,
     full_name         VARCHAR(120) NOT NULL,
     email             VARCHAR(160) NOT NULL UNIQUE,
-    phone_number      VARCHAR(20) UNIQUE,
     password_hash     TEXT NOT NULL,
     college_name      VARCHAR(160),
     branch            VARCHAR(120),
@@ -69,9 +68,6 @@ CREATE TABLE IF NOT EXISTS users (
     created_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at        TIMESTAMPTZ NOT NULL DEFAULT now()
 );
-
-ALTER TABLE users ADD COLUMN IF NOT EXISTS phone_number VARCHAR(20);
-CREATE UNIQUE INDEX IF NOT EXISTS idx_users_phone_number ON users(phone_number) WHERE phone_number IS NOT NULL;
 
 -- ---------------------------------------------------------------------
 -- SEMESTER RECORDS  (one saved semester result per user)
@@ -98,10 +94,51 @@ CREATE TABLE IF NOT EXISTS semester_subjects (
     subject_code      VARCHAR(30),
     subject_name      VARCHAR(160) NOT NULL,
     credits           NUMERIC(4,2) NOT NULL,
-    grade_letter      VARCHAR(5) NOT NULL,
+    grade_letter      VARCHAR(20) NOT NULL,
     grade_point       NUMERIC(4,2) NOT NULL,
     display_order     SMALLINT NOT NULL DEFAULT 0
 );
+
+ALTER TABLE regulation_grade_scale
+    ALTER COLUMN grade_letter TYPE VARCHAR(20);
+ALTER TABLE semester_subjects
+    ALTER COLUMN grade_letter TYPE VARCHAR(20);
+
+-- ---------------------------------------------------------------------
+-- STUDY NOTES (admin-uploaded subject resources)
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS study_notes (
+    id                UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    regulation_id     UUID NOT NULL REFERENCES regulations(id) ON DELETE RESTRICT,
+    subject_code      VARCHAR(30),
+    subject_name      VARCHAR(160) NOT NULL,
+    title             VARCHAR(160) NOT NULL,
+    description       VARCHAR(500),
+    original_filename VARCHAR(255) NOT NULL,
+    stored_filename   VARCHAR(255) NOT NULL UNIQUE,
+    mime_type         VARCHAR(120) NOT NULL
+                        CHECK (mime_type IN (
+                            'application/pdf',
+                            'application/msword',
+                            'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+                        )),
+    file_size         BIGINT NOT NULL CHECK (file_size > 0),
+    resource_type     VARCHAR(24) NOT NULL DEFAULT 'notes'
+                        CHECK (resource_type IN ('notes', 'question_paper')),
+    semester_number   SMALLINT CHECK (semester_number BETWEEN 1 AND 12),
+    exam_session      VARCHAR(80),
+    uploaded_by       UUID REFERENCES users(id) ON DELETE SET NULL,
+    created_at        TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+ALTER TABLE study_notes
+    ADD COLUMN IF NOT EXISTS resource_type VARCHAR(24) NOT NULL DEFAULT 'notes'
+        CHECK (resource_type IN ('notes', 'question_paper'));
+ALTER TABLE study_notes
+    ADD COLUMN IF NOT EXISTS semester_number SMALLINT
+        CHECK (semester_number BETWEEN 1 AND 12);
+ALTER TABLE study_notes
+    ADD COLUMN IF NOT EXISTS exam_session VARCHAR(80);
 
 -- ---------------------------------------------------------------------
 -- REFRESH SESSIONS (secure, non-OTP auth — rotating refresh tokens)
@@ -117,29 +154,54 @@ CREATE TABLE IF NOT EXISTS refresh_sessions (
     created_at        TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE TABLE IF NOT EXISTS password_reset_tokens (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    token_hash TEXT NOT NULL UNIQUE,
-    expires_at TIMESTAMPTZ NOT NULL,
-    used_at TIMESTAMPTZ,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-
-CREATE TABLE IF NOT EXISTS login_otps (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    code_hash TEXT NOT NULL,
-    expires_at TIMESTAMPTZ NOT NULL,
-    attempts SMALLINT NOT NULL DEFAULT 0,
-    used_at TIMESTAMPTZ,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-
 CREATE INDEX IF NOT EXISTS idx_semester_records_user ON semester_records(user_id);
 CREATE INDEX IF NOT EXISTS idx_semester_subjects_record ON semester_subjects(semester_record_id);
+CREATE INDEX IF NOT EXISTS idx_study_notes_regulation_subject
+    ON study_notes (regulation_id, lower(subject_name));
+CREATE INDEX IF NOT EXISTS idx_study_notes_type_regulation_semester
+    ON study_notes (resource_type, regulation_id, semester_number);
 CREATE INDEX IF NOT EXISTS idx_refresh_sessions_user ON refresh_sessions(user_id);
 CREATE INDEX IF NOT EXISTS idx_users_roll_number ON users(roll_number);
 CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
+
+-- ---------------------------------------------------------------------
+-- ADMIN AUDIT EVENTS
+-- Keep identity snapshots so the activity remains readable if an account
+-- is later removed. This table is only exposed through admin-protected APIs.
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS admin_audit_events (
+    id                UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    actor_user_id     UUID REFERENCES users(id) ON DELETE SET NULL,
+    actor_name        VARCHAR(120) NOT NULL,
+    actor_email       VARCHAR(160) NOT NULL,
+    actor_roll_number VARCHAR(20) NOT NULL,
+    event_type        VARCHAR(40) NOT NULL
+                        CHECK (event_type IN (
+                            'registered',
+                            'login',
+                            'semester_saved',
+                            'semester_deleted',
+                            'gradecard_download',
+                            'resource_download'
+                        )),
+    summary           VARCHAR(500) NOT NULL,
+    occurred_at       TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_admin_audit_events_time
+    ON admin_audit_events (occurred_at DESC);
+CREATE INDEX IF NOT EXISTS idx_admin_audit_events_actor_type
+    ON admin_audit_events (actor_user_id, event_type, occurred_at DESC);
+
+-- ---------------------------------------------------------------------
+-- PASSWORD RESET TOKENS  (short-lived one-use tokens for password resets)
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS password_reset_tokens (
+    id                UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id           UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    token_hash        TEXT NOT NULL UNIQUE,
+    expires_at        TIMESTAMPTZ NOT NULL,
+    used_at           TIMESTAMPTZ,
+    created_at        TIMESTAMPTZ NOT NULL DEFAULT now()
+);
 CREATE INDEX IF NOT EXISTS idx_password_reset_tokens_user ON password_reset_tokens(user_id);
-CREATE INDEX IF NOT EXISTS idx_login_otps_user ON login_otps(user_id);

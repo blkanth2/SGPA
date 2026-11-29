@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import client from '../api/client';
 import Banner from '../components/Banner';
+import SemesterMetricRings from '../components/SemesterMetricRings';
 
 export default function Semesters() {
   const [data, setData] = useState(null);
@@ -41,25 +42,13 @@ export default function Semesters() {
       </div>
 
       <Banner type="error">{error}</Banner>
+      <Banner type="info">{data?.warnings?.join(' ')}</Banner>
 
       {loading ? (
         <div className="skeleton" style={{ height: 220 }} />
       ) : data?.semesters.length ? (
         <>
-          <div className="grid-3" style={{ marginBottom: 24 }}>
-            <div className="stat-tile semester-cgpa-circle">
-              <div className="stat-label">CGPA</div>
-              <div className="stat-value">{data.cgpa != null ? data.cgpa.toFixed(3) : '—'}</div>
-            </div>
-            <div className="stat-tile amber semester-percentage-circle">
-              <div className="stat-label">Approx. Percentage</div>
-              <div className="stat-value">{data.percentage != null ? `${data.percentage}%` : '—'}</div>
-            </div>
-            <div className="stat-tile backlog-circle">
-              <div className="stat-label">Backlogs</div>
-              <div className="stat-value">{data.backlogCount ?? 0}</div>
-            </div>
-          </div>
+          <SemesterMetricRings data={data} />
 
           <div className="table-wrap">
             <table className="data-table">
@@ -68,7 +57,7 @@ export default function Semesters() {
                   <th>Semester</th>
                   <th>Regulation</th>
                   <th>Academic Year</th>
-                  <th>SGPA</th>
+                  <th>CGPA</th>
                   <th>Credits</th>
                   <th></th>
                 </tr>
@@ -79,7 +68,7 @@ export default function Semesters() {
                     <td>{s.semesterLabel || `Semester ${s.semesterNumber}`}</td>
                     <td><span className="badge badge-sky">{s.regulationCode}</span></td>
                     <td>{s.academicYear || '—'}</td>
-                    <td><strong>{s.sgpa.toFixed(3)}</strong></td>
+                    <td><strong>{s.cgpa.toFixed(3)}</strong></td>
                     <td>{s.totalCredits}</td>
                     <td style={{ display: 'flex', gap: 8 }}>
                       <Link to={`/semesters/${s.id}`} className="btn btn-outline btn-sm">View</Link>

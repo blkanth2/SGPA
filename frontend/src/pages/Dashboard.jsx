@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import client from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import Banner from '../components/Banner';
+import SemesterMetricRings from '../components/SemesterMetricRings';
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -31,15 +32,8 @@ export default function Dashboard() {
         <div className="skeleton" style={{ height: 160 }} />
       ) : (
         <>
-          <div className="grid-3" style={{ marginBottom: 28 }}>
-            <div className="stat-tile cgpa-hexagon">
-              <div className="stat-label">Current CGPA</div>
-              <div className="stat-value">{data?.cgpa != null ? data.cgpa.toFixed(3) : '—'}</div>
-            </div>
-            <div className="stat-tile amber percentage-hexagon">
-              <div className="stat-label">Approx. Percentage</div>
-              <div className="stat-value">{data?.percentage != null ? `${data.percentage}%` : '—'}</div>
-            </div>
+          <div className="dashboard-overview">
+            <SemesterMetricRings data={data || {}} display="rings" />
             <div className="card-flat">
               <div className="stat-label" style={{ color: 'var(--sky-700)' }}>Semesters saved</div>
               <div className="stat-value" style={{ color: 'var(--sky-800)' }}>{data?.semesters.length || 0}</div>

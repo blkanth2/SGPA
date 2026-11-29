@@ -1,7 +1,7 @@
 const express = require('express');
 const rateLimit = require('express-rate-limit');
-const { register, login, forgotPassword, resetPassword, requestOtp, verifyOtp, refresh, logout } = require('../controllers/auth.controller');
-const { registerSchema, loginSchema, forgotPasswordSchema, resetPasswordSchema, requestOtpSchema, verifyOtpSchema, validateBody } = require('../utils/validators');
+const { register, login, refresh, logout, forgotPassword, resetPassword } = require('../controllers/auth.controller');
+const { registerSchema, loginSchema, validateBody } = require('../utils/validators');
 
 const router = express.Router();
 
@@ -13,13 +13,20 @@ const loginLimiter = rateLimit({
   message: { error: 'Too many attempts. Please wait a few minutes before trying again.' },
 });
 
+// Stricter limiter for password-reset endpoints to prevent abuse.
+const resetLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, // 1 hour
+  max: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many reset attempts. Try again in an hour.' },
+});
+
 router.post('/register', loginLimiter, validateBody(registerSchema), register);
 router.post('/login', loginLimiter, validateBody(loginSchema), login);
-router.post('/forgot-password', loginLimiter, validateBody(forgotPasswordSchema), forgotPassword);
-router.post('/reset-password', validateBody(resetPasswordSchema), resetPassword);
-router.post('/otp/request', loginLimiter, validateBody(requestOtpSchema), requestOtp);
-router.post('/otp/verify', loginLimiter, validateBody(verifyOtpSchema), verifyOtp);
 router.post('/refresh', refresh);
 router.post('/logout', logout);
+router.post('/forgot-password', resetLimiter, forgotPassword);
+router.post('/reset-password', resetLimiter, resetPassword);
 
 module.exports = router;

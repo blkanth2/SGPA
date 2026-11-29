@@ -21,7 +21,6 @@ const registerSchema = z.object({
   rollNumber: rollNumberSchema,
   fullName: z.string().trim().min(2).max(120),
   email: z.string().trim().email().max(160),
-  phoneNumber: z.string().trim().regex(/^\+?[1-9]\d{9,14}$/, 'Enter a valid mobile number.').optional().or(z.literal('')),
   password: passwordSchema,
   collegeName: z.string().trim().max(160).optional().or(z.literal('')),
   branch: z.string().trim().max(120).optional().or(z.literal('')),
@@ -34,21 +33,18 @@ const loginSchema = z.object({
   password: z.string().min(1),
 });
 
-const forgotPasswordSchema = z.object({ email: z.string().trim().email().max(160) });
-const resetPasswordSchema = z.object({ token: z.string().min(32).max(200), password: passwordSchema });
-const requestOtpSchema = z.object({ phoneNumber: z.string().trim().regex(/^\+?[1-9]\d{9,14}$/, 'Enter a valid mobile number.') });
-const verifyOtpSchema = z.object({ phoneNumber: z.string().trim().regex(/^\+?[1-9]\d{9,14}$/), code: z.string().regex(/^\d{6}$/, 'OTP must be 6 digits.') });
-
 const changePasswordSchema = z.object({
   currentPassword: z.string().min(1),
   newPassword: passwordSchema,
 });
 
+const gradeLetterSchema = z.string().trim().min(1).max(20);
+
 const subjectSchema = z.object({
   subjectName: z.string().trim().min(1).max(160),
   subjectCode: z.string().trim().max(30).optional().or(z.literal('')),
-  credits: z.coerce.number().nonnegative().max(20),
-  gradeLetter: z.string().trim().min(1).max(5),
+  credits: z.coerce.number().min(-5, 'Credits must be at least -5.').max(20),
+  gradeLetter: gradeLetterSchema,
 });
 
 const sgpaCalculateSchema = z.object({
@@ -63,7 +59,19 @@ const saveSemesterSchema = z.object({
   subjects: z.array(subjectSchema).min(1).max(20),
 });
 
+const editSemesterSchema = z.object({
+  subjects: z.array(z.object({
+    id: z.string().uuid(),
+    subjectName: z.string().trim().min(1).max(160).optional(),
+    subjectCode: z.string().trim().max(30).optional().or(z.literal('')),
+    credits: z.coerce.number().min(-5, 'Credits must be at least -5.').max(20),
+    gradeLetter: gradeLetterSchema,
+  })).min(1).max(20),
+});
+const updateSemesterSchema = editSemesterSchema;
+
 const profileUpdateSchema = z.object({
+  rollNumber: rollNumberSchema.optional(),
   fullName: z.string().trim().min(2).max(120).optional(),
   collegeName: z.string().trim().max(160).optional().or(z.literal('')),
   branch: z.string().trim().max(120).optional().or(z.literal('')),
@@ -89,13 +97,11 @@ function validateBody(schema) {
 module.exports = {
   registerSchema,
   loginSchema,
-  forgotPasswordSchema,
-  resetPasswordSchema,
-  requestOtpSchema,
-  verifyOtpSchema,
   changePasswordSchema,
   sgpaCalculateSchema,
   saveSemesterSchema,
+  editSemesterSchema,
+  updateSemesterSchema,
   profileUpdateSchema,
   validateBody,
 };

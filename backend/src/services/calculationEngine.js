@@ -5,7 +5,7 @@
  * hardcoded regulation names. Every regulation's grading scale and
  * CGPA formula is loaded from the database (regulations +
  * regulation_grade_scale tables). This is what lets the app support
- * R16/R19/R20/R23 today and any future regulation tomorrow without a
+ * R16/R19/R20/R23/R24/R25 today and any future regulation tomorrow without a
  * code change — see src/db/seed.js to add new regulations as data.
  */
 const { pool } = require('../config/db');
@@ -52,6 +52,7 @@ function computeSgpaFromScale(subjects, scaleMap) {
   let totalCredits = 0;
   let earnedCredits = 0; // credits from passing subjects only
   let weightedPoints = 0;
+  let failedCount = 0;
   const resolvedSubjects = [];
 
   for (const [idx, s] of subjects.entries()) {
@@ -61,8 +62,8 @@ function computeSgpaFromScale(subjects, scaleMap) {
     if (!s.subjectName || !s.subjectName.trim()) {
       throw new ValidationError(`Subject #${idx + 1}: subject name is required.`);
     }
-    if (!Number.isFinite(credits) || credits < 0 || credits > 20) {
-      throw new ValidationError(`Subject "${s.subjectName}": credits must be between 0 and 20.`);
+    if (!Number.isFinite(credits) || credits < -5 || credits > 20) {
+      throw new ValidationError(`Subject "${s.subjectName}": credits must be between -5 and 20.`);
     }
     const gradeRow = scaleMap.get(letter);
     if (!gradeRow) {
@@ -73,29 +74,34 @@ function computeSgpaFromScale(subjects, scaleMap) {
     }
 
     const gradePoint = Number(gradeRow.grade_point);
-    totalCredits += credits;
-    weightedPoints += credits * gradePoint;
-    if (gradeRow.is_passing) earnedCredits += credits;
+    if (gradeRow.is_passing) {
+      totalCredits += credits;
+      weightedPoints += credits * gradePoint;
+      earnedCredits += credits;
+    } else {
+      failedCount += 1;
+    }
 
     resolvedSubjects.push({
       subjectName: s.subjectName.trim(),
       subjectCode: s.subjectCode ? s.subjectCode.trim() : null,
-      credits,
+      credits: gradeRow.is_passing ? credits : 0,
       gradeLetter: letter,
       gradePoint,
+      isPassing: gradeRow.is_passing,
     });
   }
 
-  if (totalCredits === 0) {
-    throw new ValidationError('Total credits cannot be zero.');
+  if (totalCredits <= 0) {
+    throw new ValidationError('Net credits must be greater than zero after applying negative credits.');
   }
-
   const sgpa = weightedPoints / totalCredits;
 
   return {
     sgpa: roundTo(sgpa, 3),
     totalCredits: roundTo(totalCredits, 2),
     earnedCredits: roundTo(earnedCredits, 2),
+    failedCount,
     subjects: resolvedSubjects,
   };
 }
@@ -130,8 +136,17 @@ function calculateCgpa(semesters, method = 'credit_weighted') {
     totalCredits += credits;
     weighted += Number(s.sgpa) * credits;
   }
-  if (totalCredits === 0) throw new ValidationError('Total credits across semesters cannot be zero.');
+  if (totalCredits <= 0) {
+    throw new ValidationError('Net credits must be greater than zero to calculate CGPA.');
+  }
   return roundTo(weighted / totalCredits, 3);
+}
+
+function calculateCumulativeCgpa(semesters, method = 'credit_weighted') {
+  return semesters.map((semester, index) => ({
+    ...semester,
+    cgpa: calculateCgpa(semesters.slice(0, index + 1), method),
+  }));
 }
 
 /**
@@ -159,8 +174,10 @@ function roundTo(value, decimals) {
 module.exports = {
   ValidationError,
   loadRegulation,
+  computeSgpaFromScale,
   calculateSgpa,
   calculateCgpa,
+  calculateCumulativeCgpa,
   convertCgpaToPercentage,
   roundTo,
 };

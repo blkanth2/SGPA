@@ -8,7 +8,6 @@ const initialForm = {
   rollNumber: '',
   fullName: '',
   email: '',
-  phoneNumber: '',
   password: '',
   collegeName: '',
   branch: '',
@@ -99,12 +98,6 @@ export default function Register() {
                 required
               />
               {fieldErrors.email && <div className="error">{fieldErrors.email}</div>}
-            </div>
-
-            <div className="field">
-              <label htmlFor="phoneNumber">Mobile number (for OTP login)</label>
-              <input id="phoneNumber" type="tel" value={form.phoneNumber} onChange={(e) => update('phoneNumber', e.target.value)} placeholder="e.g. +919876543210" />
-              {fieldErrors.phoneNumber && <div className="error">{fieldErrors.phoneNumber}</div>}
             </div>
 
             <div className="field">

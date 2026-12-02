@@ -200,7 +200,7 @@ export default function SemesterDetail() {
               <tbody>
                 {record.subjects.map((s, i) => (
                   <tr key={i}>
-                    <td>
+                    <td data-label="Code">
                       {editing ? (
                         <input
                           className="table-edit-input"
@@ -212,7 +212,7 @@ export default function SemesterDetail() {
                         />
                       ) : s.subjectCode || '—'}
                     </td>
-                    <td>
+                    <td data-label="Subject">
                       {editing ? (
                         <input
                           className="table-edit-input"
@@ -224,7 +224,7 @@ export default function SemesterDetail() {
                         />
                       ) : s.subjectName}
                     </td>
-                    <td>
+                    <td data-label="Credits">
                       {editing ? (
                         <input
                           className="table-edit-input"
@@ -241,7 +241,7 @@ export default function SemesterDetail() {
                         />
                       ) : s.credits}
                     </td>
-                    <td>
+                    <td data-label="Grade">
                       {editing ? (
                         <select
                           className="table-edit-input"

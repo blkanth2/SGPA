@@ -9,17 +9,18 @@
  */
 const { pool } = require('../config/db');
 
-// Standard JNTU-style 10-point grading scale used across the supported regulations.
+// Standard JNTU-style grading scale used across the supported regulations.
 // (Colleges/regulations that differ can override per-regulation below.)
 const STANDARD_SCALE = [
-  { grade_letter: 'O',  grade_point: 10, is_passing: true },
-  { grade_letter: 'A+', grade_point: 9,  is_passing: true },
-  { grade_letter: 'A',  grade_point: 8,  is_passing: true },
-  { grade_letter: 'B+', grade_point: 7,  is_passing: true },
-  { grade_letter: 'B',  grade_point: 6,  is_passing: true },
-  { grade_letter: 'C',  grade_point: 5,  is_passing: true },
-  { grade_letter: 'F',  grade_point: 0,  is_passing: false },
-  { grade_letter: 'Ab', grade_point: 0,  is_passing: false },
+  { grade_letter: 'S',        grade_point: 10, is_passing: true },
+  { grade_letter: 'A',        grade_point: 9,  is_passing: true },
+  { grade_letter: 'B',        grade_point: 8,  is_passing: true },
+  { grade_letter: 'C',        grade_point: 7,  is_passing: true },
+  { grade_letter: 'D',        grade_point: 6,  is_passing: true },
+  { grade_letter: 'E',        grade_point: 5,  is_passing: true },
+  { grade_letter: 'F',        grade_point: 0,  is_passing: false },
+  { grade_letter: 'COMPLETE', grade_point: 0,  is_passing: true },
+  { grade_letter: 'AB',       grade_point: 0,  is_passing: false },
 ];
 
 const REGULATIONS = [

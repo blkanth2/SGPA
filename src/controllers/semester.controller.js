@@ -17,8 +17,8 @@ async function regulationByCode(code) {
   return r.rows[0];
 }
 
-const STORED_CREDIT_WARNING =
-  'Saved subject data cannot be recalculated. Stored semester totals are shown; edit the subject details to recalculate.';
+const STORED_SEMESTER_WARNING =
+  'This saved semester contains subject data that cannot be recalculated with the current regulation. Stored semester totals are shown; review the subjects and regulation before editing.';
 
 function getStoredSemesterFallback(record, subjects, scaleMap) {
   const normalizedSubjects = subjects.map((subject) => ({
@@ -30,8 +30,9 @@ function getStoredSemesterFallback(record, subjects, scaleMap) {
   }));
   const gradeRows = normalizedSubjects.map((subject) => scaleMap.get(subject.gradeLetter));
   const hasValidSubjectDetails = normalizedSubjects.length > 0
-    && normalizedSubjects.every((subject) => subject.subjectName && subject.subjectName.trim())
-    && gradeRows.every(Boolean);
+    && normalizedSubjects.every((subject) => (
+      subject.subjectName && subject.subjectName.trim() && subject.gradeLetter
+    ));
   const hasInvalidCredits = normalizedSubjects.some((subject) => {
     const credits = subject.credits;
     return !Number.isFinite(credits)
@@ -43,6 +44,7 @@ function getStoredSemesterFallback(record, subjects, scaleMap) {
     0
   );
   const needsStoredTotals = hasInvalidCredits
+    || gradeRows.some((grade) => !grade)
     || !Number.isFinite(recalculatedCredits)
     || recalculatedCredits <= 0;
   const sgpa = Number(record.sgpa);
@@ -65,12 +67,17 @@ function getStoredSemesterFallback(record, subjects, scaleMap) {
     sgpa,
     totalCredits,
     earnedCredits,
-    failedCount: gradeRows.filter((grade) => !grade.is_passing).length,
-    subjects: normalizedSubjects.map((subject, index) => ({
-      ...subject,
-      gradePoint: Number(gradeRows[index].grade_point),
-      isPassing: gradeRows[index].is_passing,
-    })),
+    failedCount: gradeRows.filter((grade) => grade && !grade.is_passing).length,
+    subjects: normalizedSubjects.map((subject, index) => {
+      const grade = gradeRows[index];
+      return {
+        ...subject,
+        ...(grade ? {
+          gradePoint: Number(grade.grade_point),
+          isPassing: grade.is_passing,
+        } : {}),
+      };
+    }),
   };
 }
 
@@ -219,7 +226,7 @@ async function listSemesters(req, res, next) {
       } catch (error) {
         result = getStoredSemesterFallback(r, subjects, scaleMap);
         if (!result) throw error;
-        warnings.add(STORED_CREDIT_WARNING);
+        warnings.add(STORED_SEMESTER_WARNING);
       }
       return {
         id: r.id,
@@ -293,7 +300,7 @@ async function getSemester(req, res, next) {
     } catch (error) {
       result = getStoredSemesterFallback(record, subjects, scaleMap);
       if (!result) throw error;
-      calculationWarning = STORED_CREDIT_WARNING;
+      calculationWarning = STORED_SEMESTER_WARNING;
     }
 
     res.json({

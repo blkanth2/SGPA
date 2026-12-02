@@ -27,6 +27,7 @@ export default function Dashboard() {
       </div>
 
       <Banner type="error">{error}</Banner>
+      <Banner type="info">{data?.warnings?.join(' ')}</Banner>
 
       {loading ? (
         <div className="skeleton" style={{ height: 160 }} />
@@ -65,11 +66,11 @@ export default function Dashboard() {
                   <tbody>
                     {data.semesters.map((s) => (
                       <tr key={s.id}>
-                        <td>{s.semesterLabel || `Semester ${s.semesterNumber}`}</td>
-                        <td><span className="badge badge-sky">{s.regulationCode}</span></td>
-                        <td><strong>{s.sgpa.toFixed(3)}</strong></td>
-                        <td>{s.totalCredits}</td>
-                        <td>
+                        <td data-label="Semester">{s.semesterLabel || `Semester ${s.semesterNumber}`}</td>
+                        <td data-label="Regulation"><span className="badge badge-sky">{s.regulationCode}</span></td>
+                        <td data-label="SGPA"><strong>{s.sgpa.toFixed(3)}</strong></td>
+                        <td data-label="Credits">{s.totalCredits}</td>
+                        <td data-label="Open">
                           <Link to={`/semesters/${s.id}`} className="btn btn-outline btn-sm">View</Link>
                         </td>
                       </tr>

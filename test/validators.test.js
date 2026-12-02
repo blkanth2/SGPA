@@ -11,7 +11,7 @@ const completedSubject = {
   subjectName: 'Audit Course',
   subjectCode: '',
   credits: 1,
-  gradeLetter: 'COMPLETED',
+  gradeLetter: 'COMPLETE',
 };
 
 test('long regulation grade labels are accepted for calculation and semester records', () => {

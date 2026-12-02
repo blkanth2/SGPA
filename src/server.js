@@ -27,7 +27,7 @@ app.use(
   })
 );
 
-const allowedOrigins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173')
+const allowedOrigins = (process.env.CLIENT_ORIGIN || 'http://localhost:4000')
   .split(',')
   .map((o) => o.trim())
   .filter(Boolean);
@@ -74,13 +74,10 @@ app.use('/api/admin', adminRoutes);
 app.use('/api/calculate', calculatorRoutes);
 app.use('/api/notes', notesRoutes);
 
-// In monorepo / local dev you can still serve the built frontend from the
-// backend by running `npm run build` in the frontend first. When deployed as
-// separate Vercel projects this block is never reached (Vercel routes /api/*
-// to the backend project and everything else to the frontend project).
+// The single app serves the built React client and its API from the same origin.
 const IS_VERCEL = !!process.env.VERCEL;
 if (!IS_VERCEL) {
-  const frontendDist = path.join(__dirname, '..', '..', 'frontend', 'dist');
+  const frontendDist = path.join(__dirname, '..', 'dist');
   const fs = require('fs');
   if (fs.existsSync(frontendDist)) {
     app.use(express.static(frontendDist));
@@ -94,7 +91,7 @@ if (!IS_VERCEL) {
     app.use((req, res) => {
       if (!req.path.startsWith('/api/') && !req.path.startsWith('/uploads/')) {
         return res.status(404).json({
-          error: 'Frontend not built. Run `npm run build` in the frontend folder first.',
+          error: 'Frontend not built. Run `npm run build` from the project root first.',
         });
       }
       res.status(404).json({ error: 'Not found.' });

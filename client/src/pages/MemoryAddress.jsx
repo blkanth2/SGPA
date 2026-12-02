@@ -167,13 +167,13 @@ export default function MemoryAddress() {
                   <tbody>
                     {visibleEvents.map((event) => (
                       <tr key={event.id}>
-                        <td>{formatDate(event.occurred_at)}</td>
-                        <td><span className="badge badge-sky">{eventLabels[event.event_type] || event.event_type}</span></td>
-                        <td>
+                        <td data-label="Time">{formatDate(event.occurred_at)}</td>
+                        <td data-label="Action"><span className="badge badge-sky">{eventLabels[event.event_type] || event.event_type}</span></td>
+                        <td data-label="Account">
                           <strong>{event.actor_name}</strong>
                           <span className="memory-account-meta">{event.actor_email} · {event.actor_roll_number}</span>
                         </td>
-                        <td>{event.summary}</td>
+                        <td data-label="Details">{event.summary}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -207,12 +207,12 @@ export default function MemoryAddress() {
                   <tbody>
                     {data.users.map((account) => (
                       <tr key={account.id}>
-                        <td>{formatDate(account.created_at)}</td>
-                        <td><strong>{account.full_name}</strong></td>
-                        <td>{account.email}</td>
-                        <td>{account.roll_number}</td>
-                        <td>{account.last_login_at ? formatDate(account.last_login_at) : 'Not recorded yet'}</td>
-                        <td>
+                        <td data-label="Registered">{formatDate(account.created_at)}</td>
+                        <td data-label="Name"><strong>{account.full_name}</strong></td>
+                        <td data-label="Email">{account.email}</td>
+                        <td data-label="Roll number">{account.roll_number}</td>
+                        <td data-label="Last recorded login">{account.last_login_at ? formatDate(account.last_login_at) : 'Not recorded yet'}</td>
+                        <td data-label="Status">
                           <span className={`badge ${account.is_active ? 'badge-mint' : 'badge-coral'}`}>
                             {account.is_active ? 'Active' : 'Disabled'}
                           </span>

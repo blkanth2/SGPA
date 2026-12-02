@@ -243,7 +243,7 @@ async function viewNote(req, res, next) {
 
     const note = result.rows[0];
     const filePath = path.join(NOTES_DIR, path.basename(note.stored_filename));
-    const allowedOrigins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173')
+    const allowedOrigins = (process.env.CLIENT_ORIGIN || 'http://localhost:4000')
       .split(',')
       .map((origin) => origin.trim())
       .filter(Boolean);

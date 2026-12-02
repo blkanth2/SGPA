@@ -25,11 +25,33 @@ test('invalid saved credits use stored totals and preserve editable subject valu
 test('stored totals are not used to hide unrelated invalid subject data', () => {
   const result = getStoredSemesterFallback(
     { sgpa: '8.158', total_credits: '19.00', earned_credits: '19.00' },
-    [{ subjectName: 'Research Methodology and IPR', credits: '-5.00', gradeLetter: 'INVALID' }],
+    [{ subjectName: '', credits: '-5.00', gradeLetter: 'INVALID' }],
     new Map([['COMPLETE', { grade_point: '0', is_passing: true }]])
   );
 
   assert.equal(result, null);
+});
+
+test('stored totals keep semesters readable when a saved grade is absent from the current scale', () => {
+  const result = getStoredSemesterFallback(
+    { sgpa: '8.158', total_credits: '19.00', earned_credits: '19.00' },
+    [
+      { subjectName: 'Course One', credits: '3.00', gradeLetter: 'A' },
+      { subjectName: 'Course Two', credits: '3.00', gradeLetter: 'F' },
+      { subjectName: 'Universal Human Values', credits: '2.00', gradeLetter: 'S' },
+    ],
+    new Map([
+      ['A', { grade_point: '8', is_passing: true }],
+      ['F', { grade_point: '0', is_passing: false }],
+    ])
+  );
+
+  assert.equal(result.sgpa, 8.158);
+  assert.equal(result.totalCredits, 19);
+  assert.equal(result.earnedCredits, 19);
+  assert.equal(result.failedCount, 1);
+  assert.equal(result.subjects[2].gradeLetter, 'S');
+  assert.equal(result.subjects[2].gradePoint, undefined);
 });
 
 test('stored totals keep semesters readable when all saved subjects are non-passing', () => {

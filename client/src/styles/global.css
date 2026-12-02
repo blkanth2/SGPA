@@ -63,3 +63,14 @@ button, input, select, textarea { font-family: inherit; font-size: 1rem; }
   animation: shimmer 1.4s ease-in-out infinite;
   border-radius: var(--radius-sm);
 }
+
+@media (max-width: 780px) {
+  html, body, #root {
+    max-width: 100%;
+    overflow-x: clip;
+  }
+  body {
+    touch-action: pan-y;
+    overscroll-behavior-x: none;
+  }
+}

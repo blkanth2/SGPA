@@ -17,7 +17,7 @@ export default function Footer() {
           </Link>
         )}
         <span className="site-footer-copy">
-          Built for JNTU students · Free & open to use · Not affiliated with or endorsed by JNTU
+          Built for JNTU students · Free & open to use
         </span>
       </div>
     </footer>

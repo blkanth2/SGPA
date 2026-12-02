@@ -29,7 +29,7 @@ test('negative credits use signed weights and net credits must remain positive',
     ['A', { grade_letter: 'A', grade_point: 9, is_passing: true }],
     ['B', { grade_letter: 'B', grade_point: 8, is_passing: true }],
     ['F', { grade_letter: 'F', grade_point: 0, is_passing: false }],
-    ['COMPLETED', { grade_letter: 'COMPLETED', grade_point: 0, is_passing: true }],
+    ['COMPLETE', { grade_letter: 'COMPLETE', grade_point: 0, is_passing: true }],
   ]);
   const result = computeSgpaFromScale([
     { subjectName: 'Positive credit course', credits: 6, gradeLetter: 'B' },
@@ -47,7 +47,7 @@ test('negative credits use signed weights and net credits must remain positive',
     /Net credits must be greater than zero/
   );
   const zeroCreditCompleted = computeSgpaFromScale([
-    { subjectName: 'Non-credit subject', credits: 0, gradeLetter: 'COMPLETED' },
+    { subjectName: 'Non-credit subject', credits: 0, gradeLetter: 'COMPLETE' },
     { subjectName: 'Credit-bearing subject', credits: 3, gradeLetter: 'B' },
   ], gradeScale);
   assert.equal(zeroCreditCompleted.subjects[0].credits, 0);
@@ -56,7 +56,7 @@ test('negative credits use signed weights and net credits must remain positive',
   assert.equal(zeroCreditCompleted.sgpa, 8);
   assert.equal(sgpaCalculateSchema.safeParse({
     regulationCode: 'R23',
-    subjects: [{ subjectName: 'Non-credit subject', credits: 0, gradeLetter: 'COMPLETED' }],
+    subjects: [{ subjectName: 'Non-credit subject', credits: 0, gradeLetter: 'COMPLETE' }],
   }).success, true);
   assert.equal(
     computeSgpaFromScale([
@@ -70,15 +70,19 @@ test('negative credits use signed weights and net credits must remain positive',
 test('failed grades always have zero credits and do not affect weighted SGPA or CGPA', () => {
   const gradeScale = new Map([
     ['F', { grade_letter: 'F', grade_point: 0, is_passing: false }],
+    ['AB', { grade_letter: 'AB', grade_point: 0, is_passing: false }],
     ['A', { grade_letter: 'A', grade_point: 9, is_passing: true }],
   ]);
 
   const result = computeSgpaFromScale([
     { subjectName: 'Failed course', credits: 3, gradeLetter: 'F' },
+    { subjectName: 'Absent course', credits: 3, gradeLetter: 'AB' },
     { subjectName: 'Passed course', credits: 3, gradeLetter: 'A' },
   ], gradeScale);
 
   assert.equal(result.subjects[0].credits, 0);
+  assert.equal(result.subjects[1].credits, 0);
+  assert.equal(result.failedCount, 2);
   assert.equal(result.sgpa, 9);
   assert.equal(result.totalCredits, 3);
   assert.equal(result.earnedCredits, 3);
@@ -129,7 +133,7 @@ test('semester edits validate optional subject names and codes', () => {
     subjects: [{ id, credits: -5, gradeLetter: 'A' }],
   });
   const zeroCreditCompleted = editSemesterSchema.safeParse({
-    subjects: [{ id, credits: 0, gradeLetter: 'COMPLETED' }],
+    subjects: [{ id, credits: 0, gradeLetter: 'COMPLETE' }],
   });
 
   assert.equal(edited.success, true);
